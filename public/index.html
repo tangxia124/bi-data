@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>数据源 · 跨赢商务数据分析</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M3 17.5 9 9l4.5 5L21 3"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <circle cx="21" cy="3" r="2.2" fill="currentColor" />
+            </svg>
+          </span>
+          <div class="brand-text">
+            <h1>数据源</h1>
+            <p>跨赢商务数据分析 · 学生工作台</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <label class="student-picker">
+            <span class="picker-label">当前学生</span>
+            <select id="studentSelect" aria-label="切换学生">
+              <option value="s20240101">s20240101 · 李同学</option>
+              <option value="s20240102">s20240102 · 王同学</option>
+              <option value="s20240103">s20240103 · 张同学</option>
+            </select>
+          </label>
+
+          <button id="themeToggle" class="icon-btn" type="button" aria-label="切换深浅色">
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.8" />
+              <path
+                d="M12 2.5v2m0 15v2M21.5 12h-2m-15 0h-2M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4M18.7 18.7l-1.4-1.4M6.7 6.7 5.3 5.3"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+              />
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main>
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>可用数据源</h2>
+              <p class="panel-desc">
+                授权后同步该店铺的真实订单数据。未配置平台 AppKey / AppSecret 的数据源不可授权，
+                需要先在服务端 .env 中配置凭证。
+              </p>
+            </div>
+            <span id="tenantBadge" class="tenant-badge" title="数据按学号隔离，彼此不可见">—</span>
+          </div>
+          <div id="sourceGrid" class="source-grid" aria-busy="true">
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+          </div>
+        </section>
+
+        <section id="analysis" class="panel analysis-panel" hidden>
+          <div class="panel-head">
+            <div>
+              <h2>分析结果</h2>
+              <p id="analysisMeta" class="panel-desc"></p>
+            </div>
+            <div class="panel-actions">
+              <button id="exportBtn" class="btn btn-ghost btn-sm" type="button">导出 CSV</button>
+              <button id="refreshBtn" class="btn btn-ghost" type="button">刷新</button>
+            </div>
+          </div>
+
+          <div id="kpiRow" class="kpi-row"></div>
+
+          <div class="chart-row">
+            <div class="chart-card">
+              <div class="chart-head">
+                <h3>类目分布</h3>
+                <span class="chart-hint">悬停查看占比</span>
+              </div>
+              <div id="categoryChart" class="category-chart"></div>
+            </div>
+
+            <div class="chart-card">
+              <div class="chart-head">
+                <h3>日 GMV 趋势</h3>
+                <span class="chart-hint">悬停查看当日金额</span>
+              </div>
+              <div id="trendChart" class="trend-chart">
+                <div id="trendTooltip" class="trend-tooltip" hidden></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <dialog id="credentialDialog" class="dialog">
+      <form class="dialog-form" id="credentialForm">
+        <header class="dialog-head">
+          <h2 id="dialogTitle">填写应用凭证</h2>
+          <button type="button" class="dialog-close" id="dialogClose" aria-label="关闭">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M6 6l12 12M18 6 6 18"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+            </svg>
+          </button>
+        </header>
+
+        <p class="dialog-desc" id="dialogDesc"></p>
+
+        <div class="field">
+          <span class="field-label">授权回调地址</span>
+          <div class="copy-row">
+            <code id="redirectUri" class="copy-code"></code>
+            <button type="button" class="btn btn-ghost btn-sm" id="copyRedirect">复制</button>
+          </div>
+          <p class="field-hint">
+            必须填到平台应用的「授权回调地址」里，否则授权会失败。该地址需要 HTTPS 且域名已备案。
+          </p>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="appKeyInput">AppKey</label>
+          <input
+            id="appKeyInput"
+            class="input"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="从平台后台复制"
+          />
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="appSecretInput">AppSecret</label>
+          <input
+            id="appSecretInput"
+            type="password"
+            class="input"
+            autocomplete="new-password"
+            spellcheck="false"
+            placeholder="只写不读，保存后不再回显"
+          />
+        </div>
+
+        <div class="field">
+          <div class="field-label-row">
+            <label class="field-label" for="accessTokenInput">Access Token</label>
+            <span class="field-optional">选填</span>
+          </div>
+          <input
+            id="accessTokenInput"
+            type="password"
+            class="input"
+            autocomplete="new-password"
+            spellcheck="false"
+            placeholder="填了就不用走 OAuth 跳转"
+          />
+          <p class="field-hint">
+            没有备案域名、配不了回调地址时，把手动获取的 token 粘贴到这里即可直接同步。
+            注意：<strong>AppSecret 仍必填</strong>，平台每次调用都要用它现算签名，token 替代不了。
+          </p>
+
+          <details class="token-guide">
+            <summary>配不了回调地址？点这里看怎么拿 Token</summary>
+            <div class="token-guide-body">
+              <div id="tokenGuideSteps"></div>
+
+              <div id="jdCodeBox" class="guide-code" hidden>
+                <label class="field-label" for="authCodeInput">授权码 code</label>
+                <div class="copy-row">
+                  <input
+                    id="authCodeInput"
+                    class="input"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="从地址栏 ?code= 后面复制（只能用一次）"
+                  />
+                  <button type="button" class="btn btn-ghost btn-sm" id="exchangeCodeBtn">
+                    换取 Token
+                  </button>
+                </div>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <p class="dialog-note">
+          凭证以 AES-256-GCM 加密存储，仅用于你本人的数据同步，可随时删除。
+        </p>
+
+        <p class="dialog-error" id="dialogError" role="alert" hidden></p>
+
+        <footer class="dialog-foot">
+          <button type="button" class="btn btn-ghost" id="dialogCancel">取消</button>
+          <button type="submit" class="btn btn-primary" id="dialogSubmit">保存并验证</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

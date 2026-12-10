@@ -1,0 +1,29 @@
+{
+  "name": "bi-data",
+  "version": "0.1.0",
+  "private": true,
+  "description": "电商数据源授权同步 BFF（淘宝 / 京东）—— 统一 schema + 适配器 + MCP",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --watch server.mjs",
+    "mcp": "node --env-file-if-exists=.env mcp/client.mjs",
+    "start": "node --env-file-if-exists=.env server.mjs",
+    "test": "node --env-file-if-exists=.env test.mjs",
+    "verify": "node scripts/verify.mjs"
+  },
+  "keywords": [
+    "bff",
+    "taobao",
+    "jd",
+    "oauth",
+    "bi"
+  ],
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  }
+}
